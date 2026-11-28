@@ -26,7 +26,7 @@ With `SUPABASE_URL` empty in `index.html`, everything runs in the visitor's brow
    supabase secrets set ANTHROPIC_API_KEY=sk-ant-xxx OPENAI_API_KEY=sk-xxx   # AI balloon designer
    ```
 5. Database > Extensions: enable `pg_cron` and `pg_net`. Edit `cron.sql` with the project URL and CRON_SECRET, run it.
-6. In `index.html`, fill `SUPABASE_URL` and `SUPABASE_ANON_KEY` in `CONFIG` (top of the script). Upload to the GitHub repo and turn on Pages.
+6. In `index.html`, fill `SUPABASE_URL` and `SUPABASE_ANON_KEY` in `CONFIG` (top of the script). Also run `supabase/insights.sql` and put the same URL and anon key in the `pulse.js` tag at the end of `index.html` (`data-url`, `data-key`) so the office can see how the site is used. Upload to the GitHub repo and turn on Pages.
 7. Karol opens `yoursite/#admin`, signs in, and adds real photos (see below) and Instagram photos for "Recent setups" (Settings).
 
 ## Real photos in the Design Studio

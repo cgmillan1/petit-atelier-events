@@ -5,5 +5,5 @@ js='{\n'+js+'\n}'
 out=pathlib.Path('dist'); out.mkdir(exist_ok=True)
 (out/'index.html').write_text(t.replace('/*@@SCRIPTS@@*/',js))
 import shutil
-shutil.rmtree(out/'img',ignore_errors=True); shutil.copytree(src/'img',out/'img')
+shutil.rmtree(out/'img',ignore_errors=True); shutil.copytree(src/'img',out/'img'); shutil.copy(src/'pulse.js',out/'pulse.js')
 print(len((out/'index.html').read_text()))
