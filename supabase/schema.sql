@@ -89,14 +89,18 @@ returns text language plpgsql security definer set search_path = public as $$
 declare
   s jsonb := coalesce((select data from public.settings where id = 1), '{}');
   d date := (payload -> 'event' ->> 'date')::date;
-  it jsonb; a record; held int; items jsonb := '[]'; sub numeric := 0;
+  it jsonb; a record; held int; items jsonb := '[]'; sub numeric := 0; k int;
   disc numeric; inst numeric; care numeric; secdep numeric; total numeric; v_code text; bcfg jsonb; bp numeric;
 begin
   if d < current_date + 2 then raise exception 'Please book at least 2 days ahead'; end if;
   if coalesce(payload -> 'customer' ->> 'email', '') !~ '^\S+@\S+\.\S+$' then raise exception 'Valid email required'; end if;
   if jsonb_array_length(coalesce(payload -> 'items', '[]')) = 0 then raise exception 'Your setup is empty'; end if;
 
-  perform pg_advisory_xact_lock(hashtext(d::text));   -- one booking at a time per date
+  -- one booking at a time for every date this one can overlap (event day plus the buffer days on each side),
+  -- taken in date order so two bookings can never wait on each other; two customers can't both get the last piece
+  for k in -least(greatest(coalesce((s ->> 'bufferDays')::int, 1), 0), 3) .. least(greatest(coalesce((s ->> 'bufferDays')::int, 1), 0), 3) loop
+    perform pg_advisory_xact_lock(hashtext('pa-book-' || (d + k)::text));
+  end loop;
   for it in select * from jsonb_array_elements(payload -> 'items') loop
     select id, data, active into a from public.assets where id = it ->> 'id';
     if not found or not a.active then raise exception 'Piece % is not available', it ->> 'id'; end if;
@@ -115,7 +119,7 @@ begin
     end if;
   end loop;
 
-  disc  := least(greatest(coalesce((payload -> 'totals' ->> 'discount')::numeric, 0), 0), round(sub * 0.2));
+  disc  := 0;   -- discounts are never taken from the browser; add server-side package rules here if Karol offers them
   inst  := case when payload -> 'event' ->> 'fulfillment' = 'install' then coalesce((s ->> 'installFee')::numeric, 120) else 0 end;
   care  := case when payload ->> 'protection' = 'care' then coalesce((s ->> 'carePlan')::numeric, 100) else 0 end;
   secdep:= case when payload ->> 'protection' = 'care' then 0 else coalesce((s ->> 'securityDeposit')::numeric, 150) end;
