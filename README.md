@@ -3,6 +3,7 @@
 One-page site for Karol's decor rental business (Eagle Mountain, UT). Clients pick up and return everything (free); installation is an optional $120 add-on. Includes: catalog with live date availability, a drag-and-drop Design Studio with live pricing that uses real photos of Karol's pieces (and lets clients try them on a photo of their own space), packages, online rental agreement with e-signature and damage protection choice, reservation lookup, and Karol's dashboard (requests, prep checklists, calendar, inventory with photo upload, payments, email reminders, settings). English and Spanish.
 
 ## Files
+- The live site is the `index.html` at the root. Edit that file directly; there is no build step.
 - `index.html` + `img/`: the whole site (customer side + `#admin` dashboard) and the real photos of Karol's pieces, cut out from her Canva Services & Pricing Guide. Upload both to GitHub Pages as is.
 - `supabase/schema.sql`: tables, security rules, booking and availability functions, photo bucket.
 - `supabase/seed.sql`: the starting catalog (28 pieces) and settings.
