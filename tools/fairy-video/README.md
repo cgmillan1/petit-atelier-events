@@ -39,6 +39,6 @@ For an Instagram Reel use the free-reels skill on top, or pad to 1080x1920.
 - Quality: x264 CRF 25, faststart, so it plays right away on the website.
 
 ## Use on the website
-Copy the mp4 to `img/proj/<project>.mp4` and set that project's `video` in `src/data.js`
+Copy the mp4 to `img/proj/<project>.mp4` and set that project's `video` in the projects list inside `index.html`
 to `'img/proj/<project>.mp4'` (one string instead of the Higgsfield links), then rebuild.
 The current site still uses the Higgsfield videos; these were made Nov 25, 2026 as the free option.
