@@ -182,8 +182,15 @@ footer{padding:40px max(5vw,16px);border-top:1px solid var(--line);font-size:14p
 .modal{position:fixed;inset:0;z-index:60;background:rgba(30,22,20,.5);display:none;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow:auto}
 .modal.open{display:flex}
 .sheet{background:var(--bg);border-radius:22px;width:min(760px,100%);padding:clamp(18px,3vw,32px);position:relative}
+/* checkout: the total and the next button stay pinned at the bottom of every step */
+.ckbar{--pd:clamp(18px,3vw,32px);position:sticky;bottom:calc(-4vh - 1px);margin:18px calc(-1 * var(--pd)) calc(-1 * var(--pd));padding:12px var(--pd) calc(12px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);border-radius:0 0 22px 22px;display:flex;gap:10px;align-items:center;justify-content:space-between;z-index:3}
+.ckbar .ttl{display:flex;flex-direction:column;line-height:1.15}.ckbar .ttl b{font-family:Forum,serif;font-size:24px}.ckbar .acts{display:flex;gap:8px}
+.okmark{display:block;margin:0 0 6px}.okmark circle{fill:none;stroke:var(--sage);stroke-width:3;stroke-dasharray:151;stroke-dashoffset:151;animation:okd .5s ease-out forwards}.okmark path{fill:none;stroke:var(--sage);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:40;stroke-dashoffset:40;animation:okd .35s .45s ease-out forwards}
+@keyframes okd{to{stroke-dashoffset:0}}@media (prefers-reduced-motion:reduce){.okmark circle,.okmark path{animation:none;stroke-dashoffset:0}}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;margin-right:8px;vertical-align:-2px;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.spin{animation:none}}
 .x{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-size:20px}
-.prog{display:flex;gap:6px;margin:4px 48px 18px 0;flex-wrap:wrap}.prog span{flex:1;min-width:70px;font-size:13px;padding-top:8px;border-top:3px solid var(--line);color:var(--muted)}.prog span.on{border-color:var(--blush);color:var(--ink)}
+.prog{display:flex;gap:6px;margin:4px 48px 18px 0;flex-wrap:wrap}.prog{flex-wrap:nowrap}.prog span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;padding-top:8px;border-top:3px solid var(--line);color:var(--muted)}.prog span.on{border-color:var(--blush);color:var(--ink)}
 .f2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.f2 .full{grid-column:1/-1}
 @media(max-width:560px){.f2{grid-template-columns:1fr}}
 .radio{display:flex;gap:10px;align-items:flex-start;padding:16px;border:1px solid var(--line);border-radius:14px;cursor:pointer;background:var(--panel);margin-bottom:10px}
@@ -1255,6 +1262,7 @@ function showInfo(id) {
 /* ---------- checkout ---------- */
 const CK = { step: 0, form: {} };
 function openCheckout() { CK.step = 0; CK.form = lget('ckform', {}); renderCheckout(); }
+function ckBar(P, buttons, cls = '') { return `<div class="ckbar ${cls}"><div class="ttl" aria-live="polite"><span class="small muted">${T('est_total')}</span><b id="ckTot">${money(P.total)}</b></div><div class="acts">${buttons}</div></div>`; }
 function stepsBar() { return `<div class="prog">${[T('step_event'), T('step_review'), T('step_sign'), T('step_done')].map((s, i) => `<span class="${i <= CK.step ? 'on' : ''}">${s}</span>`).join('')}</div>`; }
 function renderCheckout() {
   const S = ST.S, P = pricing(), f = CK.form, es = ST.lang === 'es';
@@ -1276,7 +1284,7 @@ function renderCheckout() {
       ${hasBalloons() ? `<p class="full small">${T('colors')}: <b>${esc(ST.colors.map(colorName).join(', '))}</b>${ST.balloon.style ? ` · ${esc(ES() ? INSP(ST.balloon.style)?.es : INSP(ST.balloon.style)?.name)}` : ''}${ST.balloon.request ? `<br>${ES() ? 'Tu idea' : 'Your idea'}: “${esc(ST.balloon.request)}”` : ''}</p>` : ''}
       <div class="full"><label for="cNotes">${T('notes')}</label><textarea id="cNotes">${esc(f.notes || '')}</textarea></div>
       <p class="err full" id="ckErr"></p>
-      <div class="full row"><span class="muted">${T('est_total')}: <b>${money(P.total)}</b></span><button class="btn" type="submit">${T('next')}</button></div></form>`);
+      ${ckBar(P, `<button class="btn" type="submit">${T('next')}</button>`, 'full')}</form>`);
     const syncFul = () => { const v = $$('[name=cFul]').find(r => r.checked)?.value; $('#addrBox').style.display = v === 'install' ? '' : 'none'; $('#slotBox').style.display = v === 'install' ? 'none' : ''; };
     $$('[name=cFul]').forEach(r => r.addEventListener('change', syncFul)); syncFul();
     $('#ck0').addEventListener('submit', async e => {
@@ -1297,10 +1305,10 @@ function renderCheckout() {
       <label class="radio"><input type="radio" name="prot" value="care" ${ST.protection === 'care' ? 'checked' : ''}><div><b>Petit Care Plan · ${money(S.carePlan)}</b><br><span class="small muted">${es ? `Cubre daños accidentales hasta ${money(S.carePlanCap)}. No reembolsable.` : `Covers accidental damage up to ${money(S.carePlanCap)} in replacement value. Non-refundable. No surprise bills for normal accidents.`}</span></div></label>
       <label class="radio"><input type="radio" name="prot" value="deposit" ${ST.protection !== 'care' ? 'checked' : ''}><div><b>${es ? 'Depósito de seguridad reembolsable' : 'Refundable security deposit'} · ${money(S.securityDeposit)}</b><br><span class="small muted">${es ? 'Se devuelve 7 días después. Pagas el valor de reposición de lo que se dañe o pierda.' : 'Returned within 7 days after pickup. You pay the listed replacement value of anything damaged or lost.'}</span></div></label>
       <div id="ck1sum"></div>
-      <div class="row" style="margin-top:16px"><button class="btn ghost" data-back>${T('back')}</button><button class="btn" id="ck1next">${T('next')}</button></div>`);
+      ${ckBar(P, `<button class="btn ghost" data-back>${T('back')}</button><button class="btn" id="ck1next">${T('next')}</button>`)}`);
     const sum = () => { const P = pricing(); $('#ck1sum').innerHTML = `<div class="pane" style="margin-top:8px">${P.items.map(it => `<div class="line"><span>${esc(itemLabel(it))}</span><span>${money(it.price * it.qty)}</span></div>`).join('')}<div class="line"><span>${ST.fulfillment === 'install' ? T('install') : T('pickup')}</span><span>${P.install ? money(P.install) : T('free')}</span></div>
       <div class="line"><span>${ST.protection === 'care' ? 'Petit Care Plan' : (es ? 'Depósito reembolsable (se paga con el saldo, no incluido)' : 'Refundable deposit (paid with balance, not in total)')}</span><span>${money(ST.protection === 'care' ? P.care : P.securityDeposit)}</span></div>
-      <div class="tot"><span>Total</span><b>${money(P.total)}</b></div><div class="line"><span>${T('deposit_today')}</span><b>${money(P.retainer)}</b></div></div>`; };
+      <div class="tot"><span>Total</span><b>${money(P.total)}</b></div><div class="line"><span>${T('deposit_today')}</span><b>${money(P.retainer)}</b></div></div>`; const tt = $('#ckTot'); if (tt) tt.textContent = money(P.total); };
     sum(); $$('[name=prot]').forEach(r => r.addEventListener('change', () => { ST.protection = r.value; saveDraft(); sum(); renderSummary(); }));
     $('#ck1next').onclick = () => { CK.step = 2; renderCheckout(); };
   }
@@ -1314,14 +1322,14 @@ function renderCheckout() {
       <div class="f2" style="margin-top:8px"><div><label for="sgName">${es ? 'Escribe tu nombre completo' : 'Type your full name'}</label><input id="sgName" value="${esc(CK.form.name || '')}"></div><div></div>
       <div class="full"><div class="row"><label style="margin:0">${es ? 'Firma aquí' : 'Sign here'}</label><button class="chip" id="sgClear" type="button">${es ? 'Borrar' : 'Clear'}</button></div><canvas id="sig" aria-label="Signature pad"></canvas></div></div>
       <p class="err" id="sgErr"></p>
-      <div class="row"><button class="btn ghost" data-back>${T('back')}</button><button class="btn blush" id="sgSubmit">${T('sign_submit')}</button></div>`);
+      ${ckBar(pricing(), `<button class="btn ghost" data-back>${T('back')}</button><button class="btn blush" id="sgSubmit">${T('sign_submit')}</button>`)}`);
     const pad = sigPad($('#sig')); $('#sgClear').onclick = pad.clear;
     $('#sgSubmit').onclick = async () => {
       const nmv = $('#sgName').value.trim();
       if (!$('#ag1').checked || !$('#ag2').checked) { $('#sgErr').textContent = es ? 'Marca las dos casillas para continuar.' : 'Please check both boxes to continue.'; return; }
       if (nmv.length < 3) { $('#sgErr').textContent = es ? 'Escribe tu nombre completo.' : 'Please type your full name.'; return; }
       if (pad.empty()) { $('#sgErr').textContent = es ? 'Dibuja tu firma.' : 'Please draw your signature.'; return; }
-      const btn = $('#sgSubmit'); btn.disabled = true; btn.textContent = '…';
+      const btn = $('#sgSubmit'); btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.innerHTML = `<span class="spin" aria-hidden="true"></span>${es ? 'Confirmando tu reserva...' : 'Confirming your booking...'}`;
       const bk = draftBooking(); bk.contract = { name: nmv, signature: pad.data(), signed_at: new Date().toISOString(), version: S.contractVersion, photoOptOut: $('#ag3').checked, ua: navigator.userAgent.slice(0, 120) };
       try {
         await refreshAvail(); const over = overbooked(); if (over.length) throw new Error((es ? 'Alguien acaba de reservar: ' : 'Just booked by someone else: ') + over.map(id => nm(A(id))).join(', '));
@@ -1331,18 +1339,20 @@ function renderCheckout() {
         mails.push(DB.email(bk.customer.email, `We received your request ${bk.code} · Petit Atelier Events`, customerMail(bk), 'request_received', bk.code));
         CK.mail = await Promise.all(mails).catch(() => null);
         CK.step = 3; renderCheckout();
-      } catch (err) { $('#sgErr').textContent = err.message || String(err); btn.disabled = false; btn.textContent = T('sign_submit'); }
+      } catch (err) { $('#sgErr').textContent = err.message || String(err); btn.disabled = false; btn.removeAttribute('aria-busy'); btn.textContent = T('sign_submit'); }
     };
   }
   if (CK.step === 3) {
     const b = CK.booking; const notify = CK.mail && CK.mail[0] && !CK.mail[0].sent ? CK.mail[0].mailto : '';
-    openModal(`${stepsBar()}<h2>${T('confirm_title')}</h2>
+    openModal(`${stepsBar()}<svg class="okmark" viewBox="0 0 52 52" width="64" height="64" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg><h2>${T('confirm_title')}</h2>
       <p>${es ? 'Tu código' : 'Your reservation code'}: <b style="font-size:26px;font-family:Forum,serif">${esc(b.code)}</b></p>
       <p>${es ? `Karol revisará tu solicitud y te confirmará en 48 horas. Después pagarás el anticipo de ${money(b.totals.retainer)} para apartar la fecha.` : `Karol will review your request and confirm within 48 hours. Then you'll pay the ${money(b.totals.retainer)} retainer to lock in ${fmtDate(b.event.date)}. ${b.event.fulfillment === 'install' ? 'Installation is included.' : `Pickup: ${b.event.pickupSlot}. Return: ${ST.S.returnSlot}.`}`}</p>
       <ul class="small"><li>${es ? 'Saldo 7 días antes del evento.' : 'Balance due 7 days before your event.'}</li><li>${es ? 'Recordatorios por correo antes del evento.' : 'Email reminders 7 days and 1 day before.'}</li><li>${es ? 'Busca tu reservación con el código y tu correo.' : 'Look up your reservation anytime with your code and email.'}</li></ul>
       ${notify ? `<p class="demo">Demo mode: emails are not sent yet. <a href="${esc(notify)}">Open the notice to Karol in your email app</a> (${esc(ST.S.notifyEmail)}).</p>` : ''}
-      <div class="row" style="margin-top:16px"><button class="btn ghost" id="icsBtn">${es ? 'Agregar al calendario' : 'Add to calendar'}</button><button class="btn ghost" id="pdfBtn">${es ? 'Contrato en PDF' : 'Agreement PDF'}</button><button class="btn" data-close>${es ? 'Listo' : 'Done'}</button></div>`);
+      <div class="row" style="margin-top:16px"><button class="btn blush" id="icsBtn">${es ? 'Agregar al calendario' : 'Add to calendar'}</button>${navigator.share ? `<button class="btn ghost" id="shareBtn">${es ? 'Compartir' : 'Share'}</button>` : ''}<button class="btn ghost" id="pdfBtn">${es ? 'Contrato en PDF' : 'Agreement PDF'}</button><button class="btn" data-close>${es ? 'Listo' : 'Done'}</button></div>`);
     $('#icsBtn').onclick = () => downloadICS(b); $('#pdfBtn').onclick = () => printDoc('contract', b);
+    // share the date with family or the co-host: only the event date and the site, never the code or contact details
+    if ($('#shareBtn')) $('#shareBtn').onclick = () => navigator.share({ title: 'Petit Atelier Events', text: es ? `¡Ya reservamos la decoración para el ${fmtDate(b.event.date)} con Petit Atelier Events!` : `Our party decor for ${fmtDate(b.event.date)} is booked with Petit Atelier Events!`, url: location.origin + location.pathname }).catch(() => {});
     ST.placements = []; ST.colors = []; ST.balloon = { style: '', request: '', plan: null }; ST.sel = null; saveDraft(); refreshAvail();
   }
 }
